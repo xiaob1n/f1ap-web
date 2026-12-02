@@ -44,6 +44,8 @@ steps:
         from_secret: deploy_key
       fingerprint:
         from_secret: deploy_fingerprint
+      port:
+        from_secret: deploy_port
       script_stop: true
       script:
         - '/home/ubuntu/docker/f1ap-web/deploy/release.sh "${DRONE_TAG}"'
