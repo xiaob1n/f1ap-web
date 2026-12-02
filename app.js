@@ -58,32 +58,19 @@ const CHOICE_META = {
   'Not Classified': { cn: '未完赛 / 未分类', sub: '正赛结果' },
 };
 
-// 分站展示信息；未登记的分站仅显示后端名称并隐藏赛道示意图
+// 分站展示信息；未登记的分站直接显示后端名称
 const ROUND_META = {
   '2026 Las Vegas Grand Prix': {
     cnName: '2026 拉斯维加斯大奖赛',
     season: '2026',
     gameday: '21',
     subtitle: 'Las Vegas Strip Circuit · 单圈 6.201 km · 正赛 50 圈',
-    circuit: {
-      tag: 'LAS VEGAS STRIP',
-      info: '17 弯角 · 3 段直道',
-      path: 'M 78 140 L 286 140 C 312 140 326 124 322 100 L 312 52 C 306 32 282 26 264 38 L 242 58 C 228 70 212 66 206 48 C 198 28 172 24 156 40 C 142 54 144 76 132 86 L 64 86 C 42 86 34 106 42 124 C 48 136 60 140 78 140 Z',
-      start: { x: 150, y: 140 },
-    },
   },
   '2026 Qatar Grand Prix': {
     cnName: '2026 卡塔尔大奖赛',
     season: '2026',
     gameday: '22',
     subtitle: 'Lusail International Circuit · 单圈 5.419 km · 正赛 57 圈',
-    // 卢赛尔赛道手绘示意，非官方测绘
-    circuit: {
-      tag: 'LUSAIL INTERNATIONAL',
-      info: '16 弯角 · 1 公里主直道',
-      path: 'M 60 150 L 290 150 C 315 150 325 135 318 118 L 300 92 C 292 80 300 66 314 62 C 330 58 334 40 320 32 L 250 30 C 232 30 226 44 236 56 L 250 72 C 258 84 248 96 234 94 L 170 84 C 150 80 140 60 122 56 L 80 50 C 56 46 40 62 46 84 L 52 110 C 56 124 44 132 40 140 C 36 148 46 150 60 150 Z',
-      start: { x: 150, y: 150 },
-    },
   },
 };
 
@@ -595,26 +582,6 @@ function renderConnectionStatus() {
   }
 }
 
-// 按分站切换赛道卡片；未登记的分站隐藏示意图
-function renderCircuit(meta, rawName) {
-  const circuit = meta?.circuit;
-  byId('circuit-tag').textContent = circuit?.tag || rawName.toUpperCase() || '—';
-  byId('circuit-info').textContent = circuit?.info || '';
-  byId('circuit-svg-wrap').style.display = circuit ? '' : 'none';
-  if (!circuit) return;
-  byId('circuit-svg').setAttribute('aria-label', circuit.tag);
-  byId('circuit-path-base').setAttribute('d', circuit.path);
-  byId('circuit-path-glow').setAttribute('d', circuit.path);
-  const line = byId('circuit-start-line');
-  line.setAttribute('x1', circuit.start.x);
-  line.setAttribute('x2', circuit.start.x);
-  line.setAttribute('y1', circuit.start.y - 8);
-  line.setAttribute('y2', circuit.start.y + 8);
-  const label = byId('circuit-start-label');
-  label.setAttribute('x', circuit.start.x + 8);
-  label.setAttribute('y', circuit.start.y + 20);
-}
-
 // 刷新顶部 Hero 展台统计
 function renderHeroSummary() {
   const rawName = currentState.display_name || '';
@@ -626,7 +593,6 @@ function renderHeroSummary() {
     ? `${meta.season} 赛季 · 第 ${meta.gameday} 站`
     : (currentState.round_id ? `Round ${currentState.round_id}` : '实时赛站');
   byId('podium-heading').textContent = `第 1 题 · ${meta?.cnName || rawName || ''}领奖台前三`;
-  renderCircuit(meta, rawName);
   byId('hero-track-badge').textContent = currentState.locked
     ? '已截止 · 答案已锁定'
     : (currentState.deadline_at ? `截止 ${formatTime(currentState.deadline_at)}` : '截止时间待核实');
@@ -669,15 +635,15 @@ function renderHeroSummary() {
       : (currentState.loading ? '正在检索后端批次' : '近 48 小时无记录'));
   byId('pred-generated').textContent = currentState.generated_at ? `${formatTime(currentState.generated_at)} 生成` : '—';
 
-  // 同步赛道卡片焦点（随预测轮次联动）
+  // 同步顶部焦点摘要（随预测轮次联动）
   const q1 = currentState.questions?.find(q => q.no === 1);
   const q6 = currentState.questions?.find(q => q.no === 6);
   const p1Key = currentState.predictions?.[q1?.source_question_id]?.picks?.[0];
   const pitKey = currentState.predictions?.[q6?.source_question_id]?.picks?.[0];
   const p1Opt = q1 && p1Key ? findOption(q1, p1Key) : null;
   const pitOpt = q6 && pitKey ? findOption(q6, pitKey) : null;
-  if (byId('circuit-winner')) byId('circuit-winner').textContent = p1Opt ? getOptionShortName(p1Opt) : '—';
-  if (byId('circuit-pit')) byId('circuit-pit').textContent = pitOpt ? getOptionShortName(pitOpt) : '—';
+  if (byId('hero-winner')) byId('hero-winner').textContent = p1Opt ? getOptionShortName(p1Opt) : '—';
+  if (byId('hero-pit')) byId('hero-pit').textContent = pitOpt ? getOptionShortName(pitOpt) : '—';
 
   renderConnectionStatus();
 }

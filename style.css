@@ -197,11 +197,47 @@ body {
   margin-bottom: 24px;
 }
 
-.gp-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(290px, 1fr);
-  gap: 28px;
-  align-items: center;
+.gp-hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.gp-hero-heading {
+  min-width: 0;
+  flex: 1 1 360px;
+}
+
+.hero-highlights {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.highlight-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 128px;
+  padding: 10px 14px;
+  background: rgba(21, 21, 30, 0.72);
+  border: 1px solid var(--f1-border);
+  border-radius: var(--radius-md);
+}
+
+.highlight-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--f1-muted);
+}
+
+.highlight-value {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--f1-ink);
 }
 
 .gp-badges {
@@ -239,7 +275,7 @@ body {
 }
 
 .gp-subtitle {
-  margin: 0 0 20px;
+  margin: 0;
   color: var(--f1-muted);
   font-size: 14px;
 }
@@ -286,55 +322,6 @@ body {
   font-size: 12px;
   color: var(--f1-muted);
   font-variant-numeric: tabular-nums;
-}
-
-/* 赛道示意图 */
-.gp-circuit-card {
-  background: #14141D;
-  border: 1px solid var(--f1-border);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-}
-
-.circuit-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-.circuit-tag {
-  color: var(--f1-red);
-}
-
-.circuit-length {
-  color: var(--f1-muted);
-}
-
-.circuit-svg-wrap {
-  margin: 4px 0;
-}
-
-.circuit-svg {
-  width: 100%;
-  max-height: 145px;
-  display: block;
-}
-
-.circuit-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--f1-border-subtle);
-  font-size: 12px;
-  color: var(--f1-muted);
-}
-
-.circuit-footer strong {
-  color: var(--f1-ink);
 }
 
 /* ==================== 筛选与搜索 ==================== */
@@ -831,7 +818,6 @@ button:focus-visible {
 }
 
 @media (max-width: 1024px) {
-  .gp-hero-grid,
   .questions-grid {
     grid-template-columns: minmax(0, 1fr);
   }

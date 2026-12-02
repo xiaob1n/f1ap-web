@@ -65,8 +65,8 @@
   <main class="main-container">
     <!-- 当前分站概览 -->
     <section class="gp-hero" aria-labelledby="gp-title">
-      <div class="gp-hero-grid">
-        <div class="gp-hero-main">
+      <div class="gp-hero-top">
+        <div class="gp-hero-heading">
           <div class="gp-badges">
             <span class="badge badge-red" id="hero-round-badge">实时赛站</span>
             <span class="badge badge-outline" id="hero-track-badge">F1 赛前预测</span>
@@ -74,63 +74,41 @@
 
           <h2 id="gp-title" class="gp-name">正在连接后端…</h2>
           <p class="gp-subtitle" id="gp-subtitle">正在从后端实时获取赛站、赛题与预测批次</p>
-
-          <!-- 四项核心状态（连接 / 轮次 / 模型 / 推荐概览） -->
-          <div class="hero-metrics" aria-label="连接与预测概览">
-            <div class="metric-cell">
-              <span class="metric-label">连接状况</span>
-              <strong class="metric-value" id="pred-conn-status">检测中…</strong>
-              <span class="metric-sub" id="pred-conn-detail">等待连接检测</span>
-            </div>
-            <div class="metric-cell">
-              <span class="metric-label">预测轮次</span>
-              <strong class="metric-value" id="pred-round">—</strong>
-              <span class="metric-sub" id="pred-round-sub">等待同步</span>
-            </div>
-            <div class="metric-cell">
-              <span class="metric-label">预测模型</span>
-              <strong class="metric-value" id="pred-model">—</strong>
-              <span class="metric-sub" id="pred-generated">—</span>
-            </div>
-            <div class="metric-cell metric-highlight">
-              <span class="metric-label">推荐概览</span>
-              <strong class="metric-value" id="kpi-predicted">—</strong>
-              <span class="metric-sub" id="kpi-points-sub">等待同步</span>
-            </div>
-          </div>
         </div>
 
-        <!-- 赛道示意图 -->
-        <div class="gp-circuit-card" aria-label="赛道信息">
-          <div class="circuit-header">
-            <span class="circuit-tag" id="circuit-tag">—</span>
-            <span class="circuit-length" id="circuit-info"></span>
+        <div class="hero-highlights" aria-label="本轮焦点">
+          <div class="highlight-chip">
+            <span class="highlight-label">头号热门</span>
+            <strong class="highlight-value" id="hero-winner">—</strong>
           </div>
-          <div class="circuit-svg-wrap" id="circuit-svg-wrap" style="display: none">
-            <svg viewBox="0 0 360 190" class="circuit-svg" id="circuit-svg" role="img" aria-label="赛道示意图">
-              <defs>
-                <linearGradient id="vegasRed" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#E20700" />
-                  <stop offset="65%" stop-color="#FF3B30" />
-                  <stop offset="100%" stop-color="#E20700" />
-                </linearGradient>
-                <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="3" result="blur" />
-                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
-              </defs>
-              <path id="circuit-path-base" d=""
-                    fill="none" stroke="#2D2D3F" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
-              <path id="circuit-path-glow" d=""
-                    fill="none" stroke="url(#vegasRed)" stroke-width="3.5" filter="url(#glow)" stroke-linejoin="round" stroke-linecap="round"/>
-              <line id="circuit-start-line" x1="0" y1="0" x2="0" y2="0" stroke="#FFFFFF" stroke-width="3"/>
-              <text id="circuit-start-label" x="0" y="0" fill="#9E9EB3" font-size="10" font-weight="700" letter-spacing="1">START / FINISH</text>
-            </svg>
+          <div class="highlight-chip">
+            <span class="highlight-label">最快进站</span>
+            <strong class="highlight-value" id="hero-pit">—</strong>
           </div>
-          <div class="circuit-footer" id="circuit-footer">
-            <span>头号热门：<strong id="circuit-winner">—</strong></span>
-            <span>最快进站：<strong id="circuit-pit">—</strong></span>
-          </div>
+        </div>
+      </div>
+
+      <!-- 四项核心状态（连接 / 轮次 / 模型 / 推荐概览） -->
+      <div class="hero-metrics" aria-label="连接与预测概览">
+        <div class="metric-cell">
+          <span class="metric-label">连接状况</span>
+          <strong class="metric-value" id="pred-conn-status">检测中…</strong>
+          <span class="metric-sub" id="pred-conn-detail">等待连接检测</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">预测轮次</span>
+          <strong class="metric-value" id="pred-round">—</strong>
+          <span class="metric-sub" id="pred-round-sub">等待同步</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">预测模型</span>
+          <strong class="metric-value" id="pred-model">—</strong>
+          <span class="metric-sub" id="pred-generated">—</span>
+        </div>
+        <div class="metric-cell metric-highlight">
+          <span class="metric-label">推荐概览</span>
+          <strong class="metric-value" id="kpi-predicted">—</strong>
+          <span class="metric-sub" id="kpi-points-sub">等待同步</span>
         </div>
       </div>
     </section>
