@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createAuthHandler } from './auth-proxy';
+import { createAdminHandler } from './admin-proxy';
 
 // 优先从环境变量读取令牌，其次支持 Docker Secret 文件路径注入
 function loadToken() {
@@ -40,6 +41,9 @@ const assets = new Map([
   ['/hcaptcha.js', ['hcaptcha.js', 'text/javascript; charset=utf-8']],
   ['/auth-ui.js', ['auth-ui.js', 'text/javascript; charset=utf-8']],
   ['/auth.css', ['auth.css', 'text/css; charset=utf-8']],
+  ['/admin', ['admin.html', 'text/html; charset=utf-8']],
+  ['/admin.js', ['admin.js', 'text/javascript; charset=utf-8']],
+  ['/admin.css', ['admin.css', 'text/css; charset=utf-8']],
 ]);
 
 function isAllowedOrigin(origin, url) {
@@ -56,10 +60,14 @@ export function createServerHandler(fetchUpstream: typeof fetch = fetch) {
       register: process.env.F1AP_HCAPTCHA_REGISTER_SITEKEY?.trim() ?? '',
       reset: process.env.F1AP_HCAPTCHA_RESET_SITEKEY?.trim() ?? '' },
     isAllowedHost: url => allowAnyHost || allowedHosts.has(url.host), isAllowedOrigin });
+  const admin = createAdminHandler({ apiBase, fetch, enabled: process.env.F1AP_AUTH_ENABLED === 'true',
+    isAllowedHost: url => allowAnyHost || allowedHosts.has(url.host), isAllowedOrigin });
   return async (request: Request) => {
     const url = new URL(request.url);
     const authResponse = await auth(request);
     if (authResponse) return authResponse;
+    const adminResponse = await admin(request);
+    if (adminResponse) return adminResponse;
     if (request.method !== 'GET') return new Response('方法不允许', { status: 405 });
 
     // 容器与反代存活探针，不依赖上游状态且不受 Host 白名单拦截

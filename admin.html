@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>F1 PREDICT // 官方答案管理</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/auth.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <div class="kerb-strip" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="f1-logo" aria-hidden="true">
+          <svg viewBox="0 0 120 32" width="84" height="22" fill="none">
+            <path d="M4 26L22 6H68L61 13H26L14 26H4Z" fill="#E20700"/>
+            <path d="M25 26L36 15H60L53 22H36L32 26H25Z" fill="#E20700"/>
+            <path d="M74 6H92L74 26H62L74 6Z" fill="#E20700"/>
+            <path d="M98 6H116L98 26H90L108 6H98Z" fill="#FFFFFF" opacity="0.9"/>
+          </svg>
+        </div>
+        <h1>官方答案管理</h1>
+        <span class="badge badge-red">ADMIN</span>
+      </div>
+
+      <div class="topbar-controls">
+        <a class="repo-link" href="/">← 返回预测首页</a>
+        <div class="admin-user-bar" id="admin-user-bar" hidden>
+          <span class="admin-user-email" id="admin-user-email"></span>
+          <button type="button" class="btn-secondary" id="admin-logout">退出全部设备</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container admin-main">
+    <div class="admin-banner" id="admin-banner" role="alert" hidden></div>
+
+    <!-- 认证与权限门控卡片 -->
+    <section class="admin-gate-card" id="admin-gate" hidden>
+      <div id="gate-loading" class="gate-block">
+        <h2>正在验证登录状态…</h2>
+        <p class="muted">正在恢复当前标签页的登录凭据并核验管理员权限。</p>
+      </div>
+
+      <div id="gate-unavailable" class="gate-block" hidden>
+        <h2>管理功能暂不可用</h2>
+        <p class="muted" id="gate-unavailable-msg">当前部署未启用账号认证，无法使用管理员页面。</p>
+      </div>
+
+      <div id="gate-forbidden" class="gate-block" hidden>
+        <h2>无管理员权限</h2>
+        <p class="muted">当前账号 <strong id="forbidden-email"></strong> 不在后端管理员白名单中。</p>
+        <div class="gate-actions">
+          <button type="button" class="btn-secondary" id="forbidden-logout">退出并切换账号</button>
+          <a class="btn-ghost" href="/">返回首页</a>
+        </div>
+      </div>
+
+      <div id="gate-login" class="gate-block" hidden>
+        <h2>管理员登录</h2>
+        <p class="muted">请使用已加入管理员白名单的邮箱账号登录。凭据仅保存在当前标签页。</p>
+        <form id="admin-login-form" novalidate>
+          <div class="form-field">
+            <label for="admin-login-email">邮箱</label>
+            <input id="admin-login-email" type="email" autocomplete="username" required placeholder="admin@example.com">
+          </div>
+          <div class="form-field">
+            <label for="admin-login-password">密码</label>
+            <input id="admin-login-password" type="password" autocomplete="current-password" required placeholder="请输入密码">
+          </div>
+          <div class="admin-captcha-box">
+            <div class="captcha-head">
+              <span>人机验证</span>
+              <span class="captcha-state" id="admin-captcha-state">未完成</span>
+            </div>
+            <div id="admin-captcha-mount"></div>
+            <button type="button" class="btn-secondary" id="admin-captcha-start">开始人机验证</button>
+          </div>
+          <p class="form-error" id="admin-login-error" role="alert" hidden></p>
+          <div class="gate-actions">
+            <button type="submit" class="btn-f1" id="admin-login-submit">登录并进入管理页</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 管理员主工作区 -->
+    <section id="admin-workspace" hidden>
+      <!-- 分站选择与状态概览 -->
+      <div class="admin-panel round-toolbar">
+        <div class="toolbar-row">
+          <label class="toolbar-label" for="admin-round-select">选择分站</label>
+          <select id="admin-round-select" class="admin-select" aria-label="选择分站"></select>
+          <button type="button" class="btn-secondary" id="admin-refresh">刷新</button>
+        </div>
+
+        <div class="round-meta-grid" id="round-meta-grid">
+          <div class="meta-box">
+            <span class="meta-label">轮次状态</span>
+            <strong class="meta-val" id="meta-status">—</strong>
+          </div>
+          <div class="meta-box">
+            <span class="meta-label">锁定时间 (UTC)</span>
+            <strong class="meta-val" id="meta-locked-at">—</strong>
+          </div>
+          <div class="meta-box">
+            <span class="meta-label">当前修订</span>
+            <strong class="meta-val" id="meta-revision">—</strong>
+          </div>
+          <div class="meta-box">
+            <span class="meta-label">当前终态</span>
+            <strong class="meta-val" id="meta-finality">—</strong>
+          </div>
+        </div>
+
+        <div class="lock-warning" id="lock-warning" hidden>
+          该轮次尚未锁定，按规则仅已锁定（LOCKED / SETTLED）轮次可提交官方答案；下方仅供预览题目。
+        </div>
+      </div>
+
+      <!-- 官方答案提交表单 -->
+      <form id="official-form" class="admin-panel" novalidate>
+        <div class="submit-bar">
+          <div class="submit-field">
+            <label for="finality-select">本次修订终态</label>
+            <select id="finality-select" class="admin-select"></select>
+          </div>
+          <div class="submit-field submit-field-grow">
+            <label for="default-basis">统一依据说明</label>
+            <div class="basis-fill-row">
+              <input id="default-basis" type="text" value="FIA 官方赛果" placeholder="如：FIA 官方最终分类公告">
+              <button type="button" class="btn-secondary" id="fill-empty-basis">填入空白</button>
+              <button type="button" class="btn-secondary" id="fill-all-basis">覆盖全部</button>
+            </div>
+          </div>
+          <div class="submit-actions">
+            <button type="submit" class="btn-f1" id="submit-official-btn">提交官方答案</button>
+          </div>
+        </div>
+
+        <div class="questions-list" id="questions-list"></div>
+      </form>
+
+      <!-- 历史修订列表 -->
+      <section class="admin-panel">
+        <div class="section-head">
+          <h2>历史修订记录</h2>
+          <span class="muted" id="revisions-count">共 0 条</span>
+        </div>
+        <div id="revisions-list" class="revisions-list"></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

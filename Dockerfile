@@ -8,7 +8,7 @@ ENV TZ=UTC \
 WORKDIR /app
 
 # 仅复制前端静态资源与代理服务入口，不包含任何凭据或本地运行产物
-COPY index.html style.css app.js server.ts auth-proxy.ts auth-client.js hcaptcha.js auth-ui.js auth.css /app/
+COPY index.html style.css app.js server.ts auth-proxy.ts admin-proxy.ts auth-client.js hcaptcha.js auth-ui.js auth.css admin.html admin.js admin.css /app/
 
 # 非 root 运行身份（10001:10001）
 RUN groupadd --gid 10001 app \

@@ -111,6 +111,7 @@ export function createAuthClient({ fetchImpl = globalThis.fetch.bind(globalThis)
   }
   return {
     getState,
+    getToken() { return token && Date.parse(token.expires_at) > now() ? token.access_token : null; },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     async getConfig() {
       const config = await request('/local/auth-config');
