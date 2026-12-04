@@ -447,3 +447,109 @@
 .rev-answer-line strong {
   color: var(--f1-ink);
 }
+
+.prediction-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.prediction-status-note {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 184, 0, 0.45);
+  background: rgba(255, 184, 0, 0.1);
+  color: #ffe299;
+  font-size: 13px;
+}
+
+.prediction-trigger-bar {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--f1-border);
+}
+
+.prediction-trigger-bar .submit-field {
+  min-width: 260px;
+}
+
+.prediction-trigger-bar .submit-actions {
+  padding-top: 22px;
+}
+
+.prediction-runs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prediction-run-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--f1-carbon);
+  border: 1px solid var(--f1-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prediction-run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.prediction-run-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.pred-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--f1-border);
+}
+
+.pred-badge.is-ok {
+  color: #c2ffc2;
+  border-color: rgba(0, 231, 1, 0.5);
+  background: rgba(0, 231, 1, 0.12);
+}
+
+.pred-badge.is-pending {
+  color: #ffe299;
+  border-color: rgba(255, 184, 0, 0.5);
+  background: rgba(255, 184, 0, 0.12);
+}
+
+.pred-badge.is-fail {
+  color: #ffb8b5;
+  border-color: rgba(226, 7, 0, 0.6);
+  background: rgba(226, 7, 0, 0.14);
+}
+
+.pred-badge.is-muted {
+  color: var(--f1-muted);
+  background: var(--f1-surface);
+}
+
+.prediction-run-limitations {
+  font-size: 12px;
+  color: #ffb8b5;
+  word-break: break-word;
+}

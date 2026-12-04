@@ -124,6 +124,32 @@
         </div>
       </div>
 
+      <!-- 手动触发无积分预测面板 -->
+      <section class="admin-panel" id="prediction-panel">
+        <div class="section-head">
+          <h2>手动触发预测</h2>
+          <div class="prediction-head-actions">
+            <span class="muted" id="prediction-poll-hint"></span>
+            <button type="button" class="btn-secondary" id="prediction-refresh-btn">刷新预测状态</button>
+          </div>
+        </div>
+
+        <div class="prediction-status-note" id="prediction-blocked-note" hidden></div>
+
+        <form id="prediction-trigger-form" class="prediction-trigger-bar" novalidate>
+          <div class="submit-field">
+            <label for="prediction-session-input">参考会话编号（reference_session_key）</label>
+            <input id="prediction-session-input" type="text" inputmode="numeric" placeholder="请输入正整数 session_key">
+            <span class="muted" id="prediction-session-hint">等待加载推荐值…</span>
+          </div>
+          <div class="submit-actions">
+            <button type="submit" class="btn-f1" id="prediction-trigger-btn">手动触发一次预测</button>
+          </div>
+        </form>
+
+        <div id="prediction-runs-list" class="prediction-runs-list"></div>
+      </section>
+
       <!-- 官方答案提交表单 -->
       <form id="official-form" class="admin-panel" novalidate>
         <div class="submit-bar">

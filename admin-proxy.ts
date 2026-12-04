@@ -13,6 +13,8 @@ const stableErrors = new Set([
   'invalid_payload', 'unresolved_final_result', 'unauthorized', 'forbidden', 'not_found',
   'round_not_found', 'round_not_locked', 'revision_conflict', 'invalid_finality_transition',
   'invalid_frozen_definition', 'payload_too_large', 'database_unavailable',
+  'deadline_unverified', 'prediction_closed', 'prediction_in_progress',
+  'request_id_conflict', 'incomplete_definition', 'unscored_unavailable',
 ]);
 
 // 流式限长，避免把不可信正文完整读入内存。
@@ -63,9 +65,10 @@ export function createAdminHandler(options: AdminProxyOptions) {
 
     const isRoundsList = url.pathname === '/api/v1/admin/rounds';
     const isOfficialResults = /^\/api\/v1\/admin\/rounds\/[1-9][0-9]{0,18}\/official-results$/.test(url.pathname);
-    if (!isRoundsList && !isOfficialResults) return json('not_found', 404);
+    const isPredictions = /^\/api\/v1\/admin\/rounds\/[1-9][0-9]{0,18}\/predictions$/.test(url.pathname);
+    if (!isRoundsList && !isOfficialResults && !isPredictions) return json('not_found', 404);
     if (isRoundsList && request.method !== 'GET') return json('method_not_allowed', 405);
-    if (isOfficialResults && request.method !== 'GET' && request.method !== 'POST') {
+    if ((isOfficialResults || isPredictions) && request.method !== 'GET' && request.method !== 'POST') {
       return json('method_not_allowed', 405);
     }
 

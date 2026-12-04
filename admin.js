@@ -34,6 +34,34 @@ const ERROR_MESSAGES = {
   database_unavailable: '数据库服务暂不可用，请稍后手动重试。',
   auth_unavailable: '账号认证服务未启用。',
   admin_service_unavailable: '管理服务暂不可用，结果未知请刷新确认后再决定是否重试。',
+  deadline_unverified: '该轮次截止时间尚未核验，无法触发预测。',
+  prediction_closed: '该轮次已锁定或已超过截止时间，无法触发预测。',
+  prediction_in_progress: '该轮次已有正在进行中的预测任务，请等待其完成或过期后再试。',
+  request_id_conflict: '请求标识冲突，请刷新后重试。',
+  incomplete_definition: '该轮次题目定义不完整，无法触发预测。',
+  unscored_unavailable: '当前后端未启用无积分预测服务。',
+};
+
+const PREDICTION_STATUS_META = {
+  QUEUED: { label: 'QUEUED · 进行中', cls: 'is-pending' },
+  UNSCORED: { label: 'UNSCORED · 已完成', cls: 'is-ok' },
+  DATA_INSUFFICIENT: { label: 'DATA_INSUFFICIENT · 失败/不足', cls: 'is-fail' },
+  FAILED: { label: 'FAILED · 投递失败', cls: 'is-fail' },
+  EXPIRED: { label: 'EXPIRED · 已过期', cls: 'is-muted' },
+};
+
+const PREDICTION_BLOCKED_TEXT = {
+  deadline_unverified: '当前不可预测：该轮次截止时间尚未核验。',
+  prediction_closed: '当前不可预测：该轮次已锁定或已超过截止时间。',
+  prediction_in_progress: '当前不可重复触发：该轮次已有进行中的预测任务，请等待完成或过期。',
+  incomplete_definition: '当前不可预测：该轮次十题定义不完整。',
+  unscored_unavailable: '当前不可预测：后端未启用无积分预测功能。',
+};
+
+const SUGGESTION_SOURCE_LABELS = {
+  ROUND_HISTORY: '已自动回填本轮最近一次预测使用的会话编号，可按需修改。',
+  GLOBAL_HISTORY: '本轮暂无记录，已回填最近一次全局预测会话编号，请核对后修改或使用。',
+  NONE: '暂无历史会话记录，请手动输入本次参考会话编号。',
 };
 
 const state = {
@@ -41,6 +69,9 @@ const state = {
   rounds: [],
   selectedRoundId: '',
   detail: null,
+  predictions: null,
+  predictionBusy: false,
+  predictionPollTimer: null,
   busy: false,
   captchaToken: '',
   captchaWidget: null,
@@ -85,6 +116,14 @@ const dom = {
   questionsList: byId('questions-list'),
   revisionsCount: byId('revisions-count'),
   revisionsList: byId('revisions-list'),
+  predictionPollHint: byId('prediction-poll-hint'),
+  predictionRefreshBtn: byId('prediction-refresh-btn'),
+  predictionBlockedNote: byId('prediction-blocked-note'),
+  predictionTriggerForm: byId('prediction-trigger-form'),
+  predictionSessionInput: byId('prediction-session-input'),
+  predictionSessionHint: byId('prediction-session-hint'),
+  predictionTriggerBtn: byId('prediction-trigger-btn'),
+  predictionRunsList: byId('prediction-runs-list'),
 };
 
 function showBanner(text, kind = 'info') {
@@ -460,12 +499,136 @@ function renderDetail() {
   renderRevisions();
 }
 
+function stopPredictionPolling() {
+  if (state.predictionPollTimer) {
+    clearTimeout(state.predictionPollTimer);
+    state.predictionPollTimer = null;
+  }
+  if (dom.predictionPollHint) dom.predictionPollHint.textContent = '';
+}
+
+function schedulePredictionPolling(roundId) {
+  stopPredictionPolling();
+  if (!state.predictions?.in_progress || state.selectedRoundId !== roundId) return;
+  dom.predictionPollHint.textContent = '存在进行中任务，每 5 秒自动刷新…';
+  state.predictionPollTimer = setTimeout(() => {
+    state.predictionPollTimer = null;
+    if (state.selectedRoundId === roundId) {
+      void loadRoundPredictions(roundId, { fillInput: false, silent: true });
+    }
+  }, 5000);
+}
+
+function renderPredictions({ fillInput = false } = {}) {
+  const data = state.predictions;
+  dom.predictionRunsList.textContent = '';
+  if (!data) {
+    dom.predictionBlockedNote.hidden = true;
+    dom.predictionSessionHint.textContent = '';
+    dom.predictionSessionInput.disabled = true;
+    dom.predictionTriggerBtn.disabled = true;
+    stopPredictionPolling();
+    return;
+  }
+
+  if (fillInput) {
+    dom.predictionSessionInput.value = data.suggested_reference_session_key != null
+      ? String(data.suggested_reference_session_key)
+      : '';
+  }
+  dom.predictionSessionHint.textContent = SUGGESTION_SOURCE_LABELS[data.suggestion_source]
+    || SUGGESTION_SOURCE_LABELS.NONE;
+
+  if (data.blocked_reason) {
+    dom.predictionBlockedNote.textContent = PREDICTION_BLOCKED_TEXT[data.blocked_reason]
+      || `当前不可触发预测（${data.blocked_reason}）。`;
+    dom.predictionBlockedNote.hidden = false;
+  } else {
+    dom.predictionBlockedNote.hidden = true;
+    dom.predictionBlockedNote.textContent = '';
+  }
+
+  const canTrigger = Boolean(data.predictable) && !state.predictionBusy;
+  dom.predictionSessionInput.disabled = !data.predictable || state.predictionBusy;
+  dom.predictionTriggerBtn.disabled = !canTrigger;
+  dom.predictionTriggerBtn.textContent = state.predictionBusy ? '触发中…' : '手动触发一次预测';
+
+  const items = data.items || [];
+  if (!items.length) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = '该轮次暂无预测任务记录。';
+    dom.predictionRunsList.appendChild(p);
+  } else {
+    for (const item of items) {
+      const card = document.createElement('div');
+      card.className = 'prediction-run-card';
+
+      const head = document.createElement('div');
+      head.className = 'prediction-run-head';
+
+      const meta = document.createElement('div');
+      meta.className = 'prediction-run-meta';
+      const statusMeta = PREDICTION_STATUS_META[item.status] || { label: item.status || 'UNKNOWN', cls: 'is-muted' };
+      const badge = document.createElement('span');
+      badge.className = `pred-badge ${statusMeta.cls}`;
+      badge.textContent = statusMeta.label;
+      const runInfo = document.createElement('strong');
+      runInfo.textContent = `Run #${item.run_id}`;
+      const sessionInfo = document.createElement('span');
+      sessionInfo.className = 'muted';
+      sessionInfo.textContent = `session_key: ${item.reference_session_key ?? '—'}`;
+      meta.append(badge, runInfo, sessionInfo);
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'muted';
+      const ts = item.generated_at || item.created_at || item.data_cutoff_at || '—';
+      timeEl.textContent = item.generated_at ? `完成于 ${ts}` : `创建于 ${ts}`;
+
+      head.append(meta, timeEl);
+      card.appendChild(head);
+
+      if (item.limitations?.length) {
+        const lim = document.createElement('div');
+        lim.className = 'prediction-run-limitations';
+        lim.textContent = `说明 / 失败原因：${item.limitations.join('；')}`;
+        card.appendChild(lim);
+      }
+
+      dom.predictionRunsList.appendChild(card);
+    }
+  }
+
+  schedulePredictionPolling(data.round_id);
+}
+
+async function loadRoundPredictions(roundId, { fillInput = false, silent = false } = {}) {
+  if (!roundId) return;
+  try {
+    const data = await adminRequest(`/api/v1/admin/rounds/${roundId}/predictions`);
+    if (state.selectedRoundId !== roundId) return;
+    state.predictions = data;
+    renderPredictions({ fillInput });
+  } catch (error) {
+    if (error.status === 401) { handleUnauthorized(); return; }
+    if (error.status === 403) { handleForbidden(); return; }
+    if (!silent) showBanner(errorText(error), 'error');
+    stopPredictionPolling();
+  }
+}
+
 async function loadRoundDetail(roundId) {
   if (!roundId) return;
+  stopPredictionPolling();
   state.selectedRoundId = roundId;
   dom.roundSelect.value = roundId;
   try {
-    state.detail = await adminRequest(`/api/v1/admin/rounds/${roundId}/official-results`);
+    const [detail] = await Promise.all([
+      adminRequest(`/api/v1/admin/rounds/${roundId}/official-results`),
+      loadRoundPredictions(roundId, { fillInput: true }),
+    ]);
+    if (state.selectedRoundId !== roundId) return;
+    state.detail = detail;
     renderDetail();
   } catch (error) {
     if (error.status === 401) { handleUnauthorized(); return; }
@@ -489,6 +652,8 @@ async function loadRounds(preferredRoundId, { keepBanner = false } = {}) {
       await loadRoundDetail(target);
     } else {
       state.detail = null;
+      state.predictions = null;
+      renderPredictions();
       dom.questionsList.textContent = '';
       dom.revisionsList.textContent = '';
     }
@@ -500,6 +665,7 @@ async function loadRounds(preferredRoundId, { keepBanner = false } = {}) {
 }
 
 function handleUnauthorized() {
+  stopPredictionPolling();
   updateUserBar(null);
   destroyCaptcha();
   showGate('login');
@@ -648,6 +814,57 @@ dom.refreshBtn.addEventListener('click', () => {
   if (!state.busy) void loadRounds(state.selectedRoundId);
 });
 
+dom.predictionRefreshBtn.addEventListener('click', () => {
+  if (state.selectedRoundId && !state.predictionBusy) {
+    void loadRoundPredictions(state.selectedRoundId, { fillInput: false });
+  }
+});
+
+dom.predictionTriggerForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const roundId = state.selectedRoundId;
+  if (!roundId || state.predictionBusy || !state.predictions?.predictable) return;
+  showBanner('');
+
+  const rawSession = dom.predictionSessionInput.value.trim();
+  if (!/^[1-9][0-9]{0,8}$/.test(rawSession)) {
+    showBanner('请输入有效的正整数 reference_session_key。', 'error');
+    return;
+  }
+  const sessionKey = Number(rawSession);
+  const roundMeta = state.rounds.find(r => r.round_id === roundId);
+  const roundLabel = roundMeta ? `#${roundMeta.round_id} ${roundMeta.season_year} ${roundMeta.display_name}` : `#${roundId}`;
+  const confirmed = window.confirm(
+    `确认立即触发一次预测？\n\n分站：${roundLabel}\n参考会话（reference_session_key）：${sessionKey}\n\n注意：本次操作将向 Agent 投递任务并产生真实付费模型调用。`
+  );
+  if (!confirmed) return;
+
+  state.predictionBusy = true;
+  renderPredictions({ fillInput: false });
+  try {
+    const requestId = crypto.randomUUID();
+    const res = await adminRequest(`/api/v1/admin/rounds/${roundId}/predictions`, {
+      method: 'POST',
+      body: { reference_session_key: sessionKey, request_id: requestId },
+    });
+    showBanner(
+      `已触发预测任务：Run #${res.run_id}（session_key=${res.reference_session_key}，状态 ${res.status}），正在跟踪执行结果。`,
+      'success'
+    );
+    await loadRoundPredictions(roundId, { fillInput: false });
+  } catch (error) {
+    if (error.status === 401) { handleUnauthorized(); return; }
+    if (error.status === 403) { handleForbidden(); return; }
+    showBanner(errorText(error), 'error');
+    await loadRoundPredictions(roundId, { fillInput: false, silent: true });
+  } finally {
+    state.predictionBusy = false;
+    renderPredictions({ fillInput: false });
+  }
+});
+
+window.addEventListener('beforeunload', stopPredictionPolling);
+
 dom.fillEmptyBasis.addEventListener('click', () => {
   const val = dom.defaultBasis.value.trim();
   if (!val) return;
@@ -734,6 +951,7 @@ dom.loginForm.addEventListener('submit', async event => {
 
 async function handleLogout() {
   try {
+    stopPredictionPolling();
     await authClient.logoutAll();
     updateUserBar(null);
     destroyCaptcha();
