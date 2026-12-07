@@ -20,6 +20,7 @@ steps:
       - 'test "$${#DRONE_TAG}" -le 128 && printf "%s\n" "$DRONE_TAG" | grep -Eq "^v[a-zA-Z0-9_.-]+$"'
       - bun build app.js --target browser --outdir /tmp/f1ap-web-browser
       - bun build auth-ui.js --target browser --outdir /tmp/f1ap-web-auth
+      - bun build chat-ui.js --target browser --outdir /tmp/f1ap-web-chat
       - bun build server.ts --target bun --outdir /tmp/f1ap-web-server
 
   - name: publish

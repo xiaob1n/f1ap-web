@@ -686,6 +686,8 @@ async function logoutAll() {
   const rseq = renderSeq;
   setBusy(true);
   loggingOut = true;
+  // 令牌即将失效，先让聊天面板用旧凭据取消在途生成并清空上下文。
+  for (const listener of [...beforeLogout]) listener();
   const yes = byId('logout-yes');
   yes.textContent = '退出中…';
   try {
@@ -958,6 +960,25 @@ function start() {
   showEntryState(client.getState());
   void loadConfig();
   void restoreSession();
+}
+
+/* ---------- 对外窄接口 ---------- */
+// 聊天面板复用同一个认证客户端实例：只暴露状态、订阅、令牌读取与登录框入口，
+// 令牌仍只在模块闭包内读取，不写入 DOM、window 或 URL。
+const beforeLogout = new Set();
+export function getChatAuthAccess() {
+  return {
+    getState: () => client.getState(),
+    subscribe: listener => client.subscribe(listener),
+    getToken: () => client.getToken(),
+    openLogin: () => openDialog('login'),
+    close: () => closeDialog(),
+    revalidate: () => restoreSession(),
+    onBeforeLogout(listener) {
+      beforeLogout.add(listener);
+      return () => beforeLogout.delete(listener);
+    },
+  };
 }
 
 if (document.readyState === 'loading') {

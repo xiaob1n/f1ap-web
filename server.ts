@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createAuthHandler } from './auth-proxy';
 import { createAdminHandler } from './admin-proxy';
+import { createChatHandler } from './chat-proxy';
 
 // 优先从环境变量读取令牌，其次支持 Docker Secret 文件路径注入
 function loadToken() {
@@ -41,6 +42,9 @@ const assets = new Map([
   ['/hcaptcha.js', ['hcaptcha.js', 'text/javascript; charset=utf-8']],
   ['/auth-ui.js', ['auth-ui.js', 'text/javascript; charset=utf-8']],
   ['/auth.css', ['auth.css', 'text/css; charset=utf-8']],
+  ['/chat-client.js', ['chat-client.js', 'text/javascript; charset=utf-8']],
+  ['/chat-ui.js', ['chat-ui.js', 'text/javascript; charset=utf-8']],
+  ['/chat.css', ['chat.css', 'text/css; charset=utf-8']],
   ['/admin', ['admin.html', 'text/html; charset=utf-8']],
   ['/admin.js', ['admin.js', 'text/javascript; charset=utf-8']],
   ['/admin.css', ['admin.css', 'text/css; charset=utf-8']],
@@ -62,12 +66,16 @@ export function createServerHandler(fetchUpstream: typeof fetch = fetch) {
     isAllowedHost: url => allowAnyHost || allowedHosts.has(url.host), isAllowedOrigin });
   const admin = createAdminHandler({ apiBase, fetch, enabled: process.env.F1AP_AUTH_ENABLED === 'true',
     isAllowedHost: url => allowAnyHost || allowedHosts.has(url.host), isAllowedOrigin });
+  const chat = createChatHandler({ apiBase, fetch, enabled: process.env.F1AP_CHAT_ENABLED === 'true',
+    isAllowedHost: url => allowAnyHost || allowedHosts.has(url.host), isAllowedOrigin });
   return async (request: Request) => {
     const url = new URL(request.url);
     const authResponse = await auth(request);
     if (authResponse) return authResponse;
     const adminResponse = await admin(request);
     if (adminResponse) return adminResponse;
+    const chatResponse = await chat(request);
+    if (chatResponse) return chatResponse;
     if (request.method !== 'GET') return new Response('方法不允许', { status: 405 });
 
     // 容器与反代存活探针，不依赖上游状态且不受 Host 白名单拦截
@@ -152,7 +160,8 @@ export function createServerHandler(fetchUpstream: typeof fetch = fetch) {
 }
 
 if (import.meta.main) {
-const server = Bun.serve({ hostname: listenHost, port: listenPort, fetch: createServerHandler() });
+// 空闲上限取 Bun 允许的最大值 255 秒；聊天流由代理 140 秒总时限兜底，不会触及该上限。
+const server = Bun.serve({ hostname: listenHost, port: listenPort, idleTimeout: 255, fetch: createServerHandler() });
 
 const shutdown = () => {
   server.stop(true);
