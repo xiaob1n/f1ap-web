@@ -1,6 +1,6 @@
 # AI 对话使用与运行
 
-聊天面板通过 Bun 代理调用 Java 用户接口，再由 Java 连接独立 Python 聊天服务。它不读取站内预测结果、不创建预测任务、不写业务数据，也不保存聊天历史。
+聊天面板通过 Bun 代理调用 Java 用户接口，再由 Java 连接 Python 聊天进程；该进程可与 MQ 同容器。它不读取站内预测结果、不创建预测任务、不写业务数据，也不保存聊天历史。
 
 ## 配置与启停
 
@@ -21,11 +21,13 @@ Java 端需另外启用 `f1ap.auth.enabled`、`f1ap.chat.enabled` 并配置专�
 bun server.ts
 ```
 
-正常启动可能读取 `.env`；配置示例不是离线安全保证。变更进程环境后须重启；Compose 环境变更须重新创建容器。不要重复启动已有实例。停用先关闭 `F1AP_CHAT_ENABLED` 并重启 UI 服务，Java 同步关闭聊天开关并重启，再停止独立 Python 聊天进程。前台进程可按 Ctrl-C 停止；在途取消尽力执行，可能已经发生费用。
+正常启动可能读取 `.env`；配置示例不是离线安全保证。变更进程环境后须重启；Compose 环境变更须重新创建容器。不要重复启动已有实例。停用入口先关闭 `F1AP_CHAT_ENABLED` 并重启 UI 服务，Java 同步关闭聊天开关并重启，不必立即停止 Agent。同容器形态若停止 Chat，supervisor 会同时停止 MQ，应按整体停止/重启 Agent 处理；仅手工独立运行时可单停 Python。前台进程可按 Ctrl-C 停止；在途取消尽力执行，可能已经发生费用。
 
 Dockerfile 白名单 `COPY` 已包含 `chat-proxy.ts`、`chat-client.js`、`chat-ui.js`、`chat.css`；Compose 与 `.env.example` 已包含默认关闭的聊天开关。这里只核对文件配置，未执行 Docker 构建、Compose 启动或部署。`/healthz` 仅表示 UI 服务存活，不能证明聊天上游、认证或模型可用。
 
-发布覆盖文件 `deploy/compose.release.yml` 同样透传 `F1AP_CHAT_ENABLED`，默认 `false`，本次启用须在发布环境显式设置；认证开关仍独立配置。CI 已加入 `chat-ui.js` 浏览器构建步骤，步骤存在不代表本次构建已通过。后端独立聊天模板位于 API 仓库 `deploy/chat.compose.yml`：单实例 `f1ap-chat` 项目，不发布宿主端口或共享 MQ runtime，Java 经容器网络访问，不由浏览器直连。其 `/healthz` 也仅表示聊天进程存活，不证明模型/Mongo 可用。待独立 chat 与 Java 准备完成后再启用 Web 入口；回滚或停用先关闭入口并使配置生效，再恢复备份镜像/私有配置或停止独立 chat。当前发布状态待远端证据确认。
+发布覆盖文件 `deploy/compose.release.yml` 同样透传 `F1AP_CHAT_ENABLED`，默认 `false`；认证开关仍独立配置。CI 已加入 `chat-ui.js` 浏览器构建步骤。后端本轮改造使用 API 仓库 `deploy/agent-chat.compose.yml` 叠加其基础模板，Agent 同容器运行 MQ 与 Chat，scheduler 独立，Java 经 `http://agent:8091` 访问，不由浏览器直连，不新增发布端口。联合健康仅检查本地 MQ 与 Chat 存活，不证明模型/Mongo 可用；同文件系统/UID 不是安全隔离。
+
+改造尚未部署，线上仍是独立 Chat。仓内基础服务名与线上不同，不可直接覆盖 live 配置；必须保留现有认证、OCI 挂载、MQ 卷和调度 runtime。切换先关闭或挡住入口，停止旧 Chat 且确认无在途后才启动新 Chat，验证双健康后开放；回滚同样禁止新旧两实例同时对外。同容器不能单独停止 Chat 并让 MQ 继续；停止或重启合并后的 Agent 同时影响预测 MQ 和聊天，须另获当次授权。
 
 ## 使用与生命周期
 
