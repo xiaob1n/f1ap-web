@@ -12,6 +12,7 @@ const auth = getChatAuthAccess();
 const dom = {
   open: byId('chat-open'),
   panel: byId('chat-panel'),
+  scrim: byId('chat-scrim'),
   body: byId('chat-body'),
   close: byId('chat-close'),
   fresh: byId('chat-new'),
@@ -114,18 +115,12 @@ function scrollToBottom() {
 
 /* ---------- 面板开关 ---------- */
 
-// 桌面停靠在顶部导航下方，入口与账号按钮保持可见可点；手机由样式全屏覆盖。
-function syncTop() {
-  const topbar = document.querySelector('.topbar');
-  const height = topbar ? Math.round(topbar.getBoundingClientRect().height) : 0;
-  dom.panel.style.setProperty('--chat-top', `${height}px`);
-}
-
+// 面板与遮罩由 data-state 驱动 CSS 滑入滑出；关闭时先滑出再隐藏，不直接切断动画。
 function openPanel() {
   if (!dom.panel || isOpen) return;
   isOpen = true;
-  syncTop();
-  dom.panel.hidden = false;
+  dom.panel.dataset.state = 'open';
+  dom.scrim.dataset.state = 'open';
   dom.open.setAttribute('aria-expanded', 'true');
   dom.input.focus();
   scrollToBottom();
@@ -134,7 +129,8 @@ function openPanel() {
 function closePanel() {
   if (!dom.panel || !isOpen) return;
   isOpen = false;
-  dom.panel.hidden = true;
+  delete dom.panel.dataset.state;
+  delete dom.scrim.dataset.state;
   dom.open.setAttribute('aria-expanded', 'false');
   dom.open.focus();
 }
@@ -197,6 +193,8 @@ function bindEvents() {
   });
 
   dom.close.addEventListener('click', closePanel);
+  // 遮罩与面板是兄弟节点，面板内的点击不会冒泡到遮罩。
+  dom.scrim.addEventListener('click', closePanel);
   dom.fresh.addEventListener('click', () => {
     clearChat();
     dom.input.focus();
@@ -235,7 +233,6 @@ function bindEvents() {
 
   // 关闭面板只隐藏视图，生成继续；刷新或离开页面时尽力取消并清空。
   window.addEventListener('pagehide', clearChat);
-  window.addEventListener('resize', () => { if (isOpen) syncTop(); });
 
   // 登录框关闭时：未登录说明用户放弃了这次入口；已登录则把焦点交还聊天输入框。
   byId('auth-dialog')?.addEventListener('close', () => {
@@ -250,7 +247,7 @@ function bindEvents() {
 /* ---------- 启动 ---------- */
 
 function start() {
-  if (!dom.panel || !dom.open || !dom.form || !dom.log) return;
+  if (!dom.panel || !dom.open || !dom.scrim || !dom.form || !dom.log) return;
   session.subscribe(render);
   bindEvents();
   render(session.getState());

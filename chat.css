@@ -1,85 +1,115 @@
 /* ============================================================
    F1 AI 对话面板
    沿用赛事页炭黑 / F1 红 / 细边框与"计时板"等宽标签，不改动 style.css。
-   桌面为右侧停靠面板，手机为全屏；不遮挡顶部导航的账户入口语义。
+   入口固定在视口右侧边缘；桌面为右侧抽屉，手机为全宽。
    ============================================================ */
 
-/* ---------- 顶部入口 ---------- */
-.chat-open-btn {
+:root {
+  /* 悬浮入口按参考图用蓝色主色；站点配色里没有蓝，单独定义避免改动 style.css */
+  --chat-blue: #1F6FEB;
+  --chat-blue-bright: #3B82F6;
+}
+
+/* ---------- 右侧悬浮入口 ---------- */
+.chat-fab {
+  position: fixed;
+  top: 60%;
+  right: 16px;
+  z-index: 50;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 6px 14px;
-  background: var(--f1-surface);
-  color: var(--f1-ink);
-  border: 1px solid var(--f1-border);
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  background: var(--chat-blue);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transform: translateY(-50%);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
-.chat-open-btn:hover {
-  border-color: var(--f1-red);
-  background: var(--f1-surface-elevated);
+.chat-fab:hover {
+  background: var(--chat-blue-bright);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(59, 130, 246, 0.2);
+  transform: translateY(-50%) scale(1.06);
 }
 
-.chat-open-btn:focus-visible {
-  outline: 2px solid var(--f1-red);
-  outline-offset: 2px;
+.chat-fab:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 3px;
 }
 
-.chat-open-btn[aria-expanded="true"] {
-  border-color: rgba(226, 7, 0, 0.5);
-  background: rgba(226, 7, 0, 0.1);
+.chat-fab-icon {
+  display: block;
 }
 
 .chat-open-dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--f1-carbon);
   border-radius: 50%;
-  background: var(--f1-red);
-  box-shadow: 0 0 0 3px rgba(226, 7, 0, 0.18);
+  background: var(--f1-cyan);
+  opacity: 0;
 }
 
-.chat-open-btn[data-busy="true"] .chat-open-dot {
-  background: var(--f1-cyan);
-  box-shadow: 0 0 0 3px rgba(0, 210, 190, 0.16);
+/* 生成中才亮起，避免空闲时蓝色圆点上常驻一个红点 */
+.chat-fab[data-busy="true"] .chat-open-dot {
+  opacity: 1;
   animation: chat-pulse 1.4s ease-in-out infinite;
+}
+
+/* ---------- 遮罩 ---------- */
+.chat-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(10, 10, 16, 0.5);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+
+.chat-scrim[data-state="open"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s ease, visibility 0s;
 }
 
 /* ---------- 面板骨架 ---------- */
 .chat-panel {
   position: fixed;
-  top: var(--chat-top, 0px);
+  top: 0;
   right: 0;
   bottom: 0;
   z-index: 60;
-  width: min(440px, 100vw);
+  width: min(400px, 100vw);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background-color: #14141D;
   background-image: linear-gradient(180deg, #1C1C29 0%, #14141D 46%);
   color: var(--f1-ink);
   border-left: 1px solid var(--f1-border);
+  border-radius: 20px 0 0 20px;
   box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
+  /* 关闭态整体移出视口右侧；visibility 延后到滑动结束再切换，关闭动画才不会被直接截断 */
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1), visibility 0s linear 0.3s;
 }
 
-.chat-panel[hidden] {
-  display: none;
-}
-
-.chat-panel:not([hidden]) {
-  animation: chat-panel-in 0.24s cubic-bezier(0.2, 0.85, 0.25, 1) both;
-}
-
-@keyframes chat-panel-in {
-  from { opacity: 0; transform: translateX(18px); }
-  to { opacity: 1; transform: none; }
+.chat-panel[data-state="open"] {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1), visibility 0s;
 }
 
 .chat-kerb {
@@ -584,12 +614,31 @@
   to { visibility: hidden; }
 }
 
-/* ---------- 手机全屏 ---------- */
+/* ---------- 手机全宽 ---------- */
 @media (max-width: 720px) {
+  .chat-fab {
+    top: auto;
+    bottom: 64px;
+    right: 12px;
+    width: 48px;
+    height: 48px;
+    transform: none;
+  }
+
+  /* 触屏没有悬停态，去掉位移避免点击后按钮跳动 */
+  .chat-fab:hover {
+    transform: none;
+  }
+
+  /* 入口停在页脚下方：文档末尾留出 120px，滚到底时页脚与入口各占一段，互不遮挡 */
+  body {
+    padding-bottom: 120px;
+  }
+
   .chat-panel {
-    top: 0;
     width: 100vw;
     border-left: 0;
+    border-radius: 0;
     box-shadow: none;
   }
 
@@ -621,13 +670,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-panel:not([hidden]) {
-    animation: none;
+  /* 关闭动画靠 visibility 延迟收尾，这里连同延迟一起取消，开合直接切换 */
+  .chat-panel,
+  .chat-panel[data-state="open"],
+  .chat-scrim,
+  .chat-scrim[data-state="open"],
+  .chat-fab {
+    transition: none;
   }
   .chat-caret,
   .chat-msg-assistant[data-state="streaming"] .chat-bubble::after,
   .chat-status::before,
-  .chat-open-btn[data-busy="true"] .chat-open-dot {
+  .chat-fab[data-busy="true"] .chat-open-dot {
     animation: none;
   }
 }

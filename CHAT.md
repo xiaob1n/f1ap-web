@@ -27,7 +27,7 @@ Dockerfile 白名单 `COPY` 已包含 `chat-proxy.ts`、`chat-client.js`、`chat
 
 发布覆盖文件 `deploy/compose.release.yml` 同样透传 `F1AP_CHAT_ENABLED`，默认 `false`；认证开关仍独立配置。CI 已加入 `chat-ui.js` 浏览器构建步骤。后端本轮改造使用 API 仓库 `deploy/agent-chat.compose.yml` 叠加其基础模板，Agent 同容器运行 MQ 与 Chat，scheduler 独立，Java 经 `http://agent:8091` 访问，不由浏览器直连，不新增发布端口。联合健康仅检查本地 MQ 与 Chat 存活，不证明模型/Mongo 可用；同文件系统/UID 不是安全隔离。
 
-改造尚未部署，线上仍是独立 Chat。仓内基础服务名与线上不同，不可直接覆盖 live 配置；必须保留现有认证、OCI 挂载、MQ 卷和调度 runtime。切换先关闭或挡住入口，停止旧 Chat 且确认无在途后才启动新 Chat，验证双健康后开放；回滚同样禁止新旧两实例同时对外。同容器不能单独停止 Chat 并让 MQ 继续；停止或重启合并后的 Agent 同时影响预测 MQ 和聊天，须另获当次授权。
+同容器形态已在本轮部署中替换线上独立 Chat；本仓不保存发布与回滚记录。仓内基础服务名与线上不同，不可直接覆盖 live 配置；必须保留现有认证、OCI 挂载、MQ 卷和调度 runtime。切换先关闭或挡住入口，停止旧 Chat 且确认无在途后才启动新 Chat，验证双健康后开放；回滚同样禁止新旧两实例同时对外。同容器不能单独停止 Chat 并让 MQ 继续；停止或重启合并后的 Agent 同时影响预测 MQ 和聊天，须另获当次授权。
 
 ## 使用与生命周期
 

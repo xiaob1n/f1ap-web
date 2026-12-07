@@ -53,14 +53,6 @@
           <a class="repo-link" href="https://github.com/xiaob1n/f1ap-agent" target="_blank" rel="noopener noreferrer">GitHub · Agent 仓库</a>
         </nav>
 
-        <!-- AI 对话入口：未登录时先打开既有登录框 -->
-        <div class="chat-entry">
-          <button type="button" class="chat-open-btn" id="chat-open" data-busy="false" aria-haspopup="dialog" aria-controls="chat-panel" aria-expanded="false">
-            <span class="chat-open-dot" aria-hidden="true"></span>
-            <span>AI 对话</span>
-          </button>
-        </div>
-
         <!-- 账户入口：匿名显示“登录 / 注册”，已登录显示邮箱 -->
         <div class="auth-entry">
           <button type="button" class="auth-entry-btn" id="auth-open" data-state="anonymous" aria-haspopup="dialog" aria-controls="auth-dialog" aria-label="登录或注册账号">
@@ -420,8 +412,18 @@
     </div>
   </dialog>
 
-  <!-- ==================== AI 对话面板 ==================== -->
-  <aside class="chat-panel" id="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-title" hidden>
+  <!-- ==================== AI 对话入口与面板 ==================== -->
+  <!-- 入口固定在视口右侧边缘；未登录时先打开既有登录框 -->
+  <button type="button" class="chat-fab" id="chat-open" data-busy="false" aria-haspopup="dialog" aria-controls="chat-panel" aria-expanded="false" aria-label="AI 对话">
+    <svg class="chat-fab-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d="M5 5.5H19a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-6.2L8.5 20.5v-3.5H5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2Z" fill="currentColor"></path>
+    </svg>
+    <span class="chat-open-dot" aria-hidden="true"></span>
+  </button>
+
+  <div class="chat-scrim" id="chat-scrim" aria-hidden="true"></div>
+
+  <aside class="chat-panel" id="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-title">
     <div class="chat-kerb" aria-hidden="true"></div>
 
     <header class="chat-head">
